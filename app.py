@@ -144,6 +144,10 @@ def create_pdf(report_text):
             pdf.multi_cell(usable_width, 5.5, clean_line(stripped))
 
     flush_table()
+    pdf.ln(6)
+    pdf.set_font("Helvetica", "I", 8.5)
+    pdf.set_text_color(100, 100, 100)
+    pdf.cell(usable_width, 6, "Built by Suyash Sunil Agre | Automated DPDPA Rule 3 Screening Tool", align="C")
     return bytes(pdf.output())
 
 with col2:
