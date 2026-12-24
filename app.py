@@ -3,6 +3,7 @@ import google.generativeai as genai
 from pypdf import PdfReader
 from fpdf import FPDF
 import re
+import os
 
 # -----------------------------
 # Page Config
@@ -79,7 +80,6 @@ def create_pdf(report_text):
         if not table_buffer:
             return
 
-        # Filter out markdown separator lines like |---|---|
         rows = []
         for row_line in table_buffer:
             stripped = row_line.strip().strip("|")
@@ -110,7 +110,6 @@ def create_pdf(report_text):
                     pdf.set_text_color(30, 30, 30)
 
                 line_height = 5
-                # Calculate row height based on tallest wrapped cell
                 max_lines = 1
                 for c_idx, cell_text in enumerate(r):
                     cleaned = clean_text_for_pdf(re.sub(r"\*\*(.*?)\*\*", r"\1", cell_text))
@@ -122,7 +121,6 @@ def create_pdf(report_text):
                     max_lines = max(max_lines, wrapped_lines)
                 row_height = max_lines * line_height + 2
 
-                # Check page break
                 if pdf.get_y() + row_height > pdf.h - pdf.b_margin:
                     pdf.add_page()
 
@@ -269,7 +267,17 @@ with col2:
         else:
             st.markdown(preview_text)
             st.info("Unlock the full report, Section/Rule citations, Suggested Rewrite, and downloadable PDF.")
-            st.link_button("Unlock Full Report — ₹199", "https://rzp.io/l/YOUR_LINK_HERE", type="primary", use_container_width=True)
+
+            qr_col, info_col = st.columns([1, 1.5])
+            with qr_col:
+                if os.path.exists("qr.png"):
+                    st.image("qr.png", caption="Scan with GPay / PhonePe / Paytm", width=180)
+                else:
+                    st.warning("Upload `qr.png` to your GitHub repo to show your QR code here.")
+            with info_col:
+                st.markdown("**Pay ₹199 to unlock immediately**")
+                st.link_button("Pay ₹199 via UPI / Razorpay", "https://rzp.io/l/YOUR_LINK_HERE", type="primary", use_container_width=True)
+                st.caption("After payment, enter your unlock code above to view & download the full PDF report.")
     elif "audit_report" not in st.session_state:
         st.info("Paste a policy or upload a PDF on the left, then click Run DPDP Rule 3 Audit.")
 
