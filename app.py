@@ -181,3 +181,6 @@ with col2:
         )
     elif "audit_report" not in st.session_state:
         st.info("Paste a policy or upload a PDF on the left, then click Run DPDP Rule 3 Audit.")
+
+st.divider()
+st.caption("Built by **Suyash Sunil Agre** · Data Privacy & DPDPA Compliance · [Connect on LinkedIn](https://www.linkedin.com/in/suyash-agre-846b6334a/)")
