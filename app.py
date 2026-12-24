@@ -270,10 +270,10 @@ with col2:
 
             with st.popover("Pay ₹199 to Unlock Full Report", use_container_width=True):
                 st.markdown("### Scan to Pay ₹199")
-                if os.path.exists("qr.png"):
-                    st.image("qr.png", caption="Scan with GPay, PhonePe, Paytm, or any UPI app", width=260)
+                if os.path.exists("qr.png.jpeg"):
+                    st.image("qr.png.jpeg", caption="Scan with GPay, PhonePe, Paytm, or any UPI app", width=260)
                 else:
-                    st.warning("Upload `qr.png` to your GitHub repo to display your QR code here.")
+                    st.warning("Upload `qr.png.jpeg` to your GitHub repo to display your QR code here.")
                 st.markdown(
                     "**How to unlock:**\n"
                     "1. Scan and pay **₹199** using any UPI app.\n"
