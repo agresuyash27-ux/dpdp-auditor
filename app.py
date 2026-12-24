@@ -277,7 +277,7 @@ with col2:
                 st.markdown(
                     "**How to unlock:**\n"
                     "1. Scan and pay **₹199** using any UPI app.\n"
-                    "2. Share the payment screenshot on **[LinkedIn DM](https://www.linkedin.com/)** or email **your-email@gmail.com**.\n"
+                    "2. Share the payment screenshot on **[LinkedIn DM](https://www.linkedin.com/in/suyash-agre-846b6334a/)** or email **agresuyash27@gmail.com**.\n"
                     "3. Enter the unlock code you receive in the box above to view & download your full PDF."
                 )
     elif "audit_report" not in st.session_state:
