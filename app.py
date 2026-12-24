@@ -62,11 +62,11 @@ with col2:
                     )
                     clean_output = response.text.replace("<br>", " - ").replace("<br/>", " - ")
                     st.markdown(clean_output)
-                    st.download_button(
-                        label="Download Audit Report",
+                 st.download_button(
+                        label="Download Audit Report (.txt)",
                         data=clean_output,
-                        file_name="dpdpa_rule3_audit.md",
-                        mime="text/markdown",
+                        file_name="dpdpa_rule3_audit.txt",
+                        mime="text/plain",
                         use_container_width=True
                     )
                 except Exception as e:
