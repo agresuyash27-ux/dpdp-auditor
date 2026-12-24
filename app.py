@@ -68,12 +68,13 @@ def create_pdf(report_text):
     pdf = FPDF()
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=15)
+    usable_width = pdf.w - pdf.l_margin - pdf.r_margin
 
     # Title Banner
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, "DPDPA Rule 3 Notice & Privacy Policy Audit Report", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(usable_width, 10, "DPDPA Rule 3 Notice & Privacy Policy Audit Report", new_x="LMARGIN", new_y="NEXT")
     pdf.set_draw_color(180, 180, 180)
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.line(pdf.l_margin, pdf.get_y(), pdf.w - pdf.r_margin, pdf.get_y())
     pdf.ln(5)
 
     lines = report_text.splitlines()
@@ -82,9 +83,8 @@ def create_pdf(report_text):
     def flush_table():
         if not table_rows:
             return
-        # Ensure every row has exactly 3 cells to avoid table errors
-        col_count = len(table_rows[0])
-        if col_count == 3:
+        pdf.set_x(pdf.l_margin)
+        if len(table_rows[0]) == 3 and all(len(r) == 3 for r in table_rows):
             with pdf.table(
                 col_widths=(55, 35, 100),
                 text_align=("LEFT", "CENTER", "LEFT"),
@@ -104,8 +104,10 @@ def create_pdf(report_text):
         else:
             pdf.set_font("Helvetica", "", 9)
             for row_data in table_rows:
-                pdf.multi_cell(0, 5.5, " | ".join(row_data))
+                pdf.set_x(pdf.l_margin)
+                pdf.multi_cell(usable_width, 5.5, " | ".join(row_data))
         pdf.ln(4)
+        pdf.set_x(pdf.l_margin)
         table_rows.clear()
 
     for raw_line in lines:
@@ -125,19 +127,21 @@ def create_pdf(report_text):
             pdf.ln(2)
             continue
 
+        pdf.set_x(pdf.l_margin)
         if stripped.startswith("#"):
             heading_text = clean_line(stripped.lstrip("#").strip())
             pdf.ln(2)
+            pdf.set_x(pdf.l_margin)
             pdf.set_font("Helvetica", "B", 11.5)
-            pdf.multi_cell(0, 7, heading_text)
+            pdf.multi_cell(usable_width, 7, heading_text)
             pdf.ln(1)
         elif stripped.startswith("* ") or stripped.startswith("- "):
             bullet_text = clean_line(stripped[2:])
             pdf.set_font("Helvetica", "", 9.5)
-            pdf.multi_cell(0, 5.5, f"  - {bullet_text}")
+            pdf.multi_cell(usable_width, 5.5, f"  - {bullet_text}")
         else:
             pdf.set_font("Helvetica", "", 9.5)
-            pdf.multi_cell(0, 5.5, clean_line(stripped))
+            pdf.multi_cell(usable_width, 5.5, clean_line(stripped))
 
     flush_table()
     return bytes(pdf.output())
@@ -163,6 +167,7 @@ with col2:
 
     if "audit_report" in st.session_state:
         st.markdown(st.session_state["audit_report"])
+    if "audit_pdf" in st.session_state:
         st.download_button(
             label="Download Audit Report (PDF)",
             data=st.session_state["audit_pdf"],
@@ -170,5 +175,5 @@ with col2:
             mime="application/pdf",
             use_container_width=True
         )
-    else:
+    elif "audit_report" not in st.session_state:
         st.info("Paste a policy or upload a PDF on the left, then click Run DPDP Rule 3 Audit.")
