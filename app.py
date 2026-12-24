@@ -7,8 +7,15 @@ st.set_page_config(page_title="DPDPA Rule 3 Auditor", page_icon="⚖️", layout
 st.title("⚖️ DPDPA Rule 3 Notice & Privacy Policy Auditor")
 st.caption("Automated gap-check against Section 5 & Rule 3 of India's DPDP Act & DPDP Rules, 2025.")
 
-# Simple API key box in the sidebar (no .env errors!)
-api_key = st.sidebar.text_input("Paste your Gemini API Key:", type="password")
+# Read the hidden key from Streamlit Secrets automatically
+try:
+    api_key = st.secrets["GEMINI_API_KEY"]
+except Exception:
+    api_key = None
+
+if not api_key:
+    st.error("App is missing GEMINI_API_KEY in Streamlit Secrets. Please configure it in Settings → Secrets.")
+    st.stop()
 
 col1, col2 = st.columns(2)
 
@@ -39,12 +46,11 @@ Provide:
 End with a one-line reminder that this is an automated screening tool, not formal legal advice.
 Do not use HTML tags like <br> anywhere in the output. Refer to the notified DPDP Rules, 2025 (not "draft").
 """
+
 with col2:
     st.subheader("2. Audit Report")
     if run_audit:
-        if not api_key:
-            st.warning("Please paste your Gemini API Key in the left sidebar first.")
-        elif len(policy_text.strip()) < 30:
+        if len(policy_text.strip()) < 30:
             st.warning("Please paste a privacy policy or upload a PDF first.")
         else:
             with st.spinner("Auditing against DPDP Act & Rule 3..."):
@@ -59,4 +65,4 @@ with col2:
                 except Exception as e:
                     st.error(f"Error: {e}")
     else:
-        st.info("Paste your API key in the sidebar, add a policy on the left, and click Run.")
+        st.info("Paste a policy or upload a PDF on the left, then click Run DPDP Rule 3 Audit.")
