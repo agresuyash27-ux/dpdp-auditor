@@ -62,7 +62,7 @@ with col2:
                     )
                     clean_output = response.text.replace("<br>", " - ").replace("<br/>", " - ")
                     st.markdown(clean_output)
-                 st.download_button(
+                    st.download_button(
                         label="Download Audit Report (.txt)",
                         data=clean_output,
                         file_name="dpdpa_rule3_audit.txt",
