@@ -1,3 +1,4 @@
+import re
 import streamlit as st
 from google import genai
 from pypdf import PdfReader
@@ -45,29 +46,99 @@ Provide:
 3. Top 3 Critical Red Flags (quoting weak phrases and citing the exact Section/Rule)
 4. Suggested Rewrite fixing the worst gap.
 End with a one-line reminder that this is an automated screening tool, not formal legal advice.
-Do not use HTML tags like <br> anywhere in the output. Refer to the notified DPDP Rules, 2025 (not "draft").
+Do not use HTML tags like <br> or LaTeX math symbols like $ anywhere in the output. Refer to the notified DPDP Rules, 2025 (not "draft").
 """
 
-def create_pdf(report_text):
-    pdf = FPDF()
-    pdf.add_page()
-    pdf.set_auto_page_break(auto=True, margin=15)
-    pdf.set_font("Helvetica", "B", 14)
-    pdf.cell(0, 10, "DPDPA Rule 3 Notice & Privacy Policy Audit Report", ln=True)
-    pdf.ln(3)
-    pdf.set_font("Helvetica", "", 10)
-    # Clean characters that standard PDF fonts don't support
-    safe_text = (
-        report_text.replace("—", "-")
+def clean_line(text):
+    """Remove Markdown symbols and unsupported PDF characters."""
+    text = text.replace("$", "").replace("**", "").replace("*", "")
+    text = (
+        text.replace("—", "-")
         .replace("–", "-")
         .replace("“", '"')
         .replace("”", '"')
         .replace("’", "'")
         .replace("‘", "'")
-        .encode("latin-1", "replace")
-        .decode("latin-1")
+        .replace("✅", "")
+        .replace("❌", "")
+        .replace("⚠️", "")
     )
-    pdf.multi_cell(0, 6, safe_text)
+    return text.encode("latin-1", "replace").decode("latin-1").strip()
+
+def create_pdf(report_text):
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_auto_page_break(auto=True, margin=15)
+
+    # Title Banner
+    pdf.set_font("Helvetica", "B", 15)
+    pdf.cell(0, 10, "DPDPA Rule 3 Notice & Privacy Policy Audit Report", ln=True)
+    pdf.set_draw_color(180, 180, 180)
+    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
+    pdf.ln(5)
+
+    lines = report_text.splitlines()
+    table_rows = []
+
+    def flush_table():
+        if not table_rows:
+            return
+        with pdf.table(
+            col_widths=(55, 35, 100),
+            text_align=("LEFT", "CENTER", "LEFT"),
+            line_height=5.5,
+            padding=2,
+        ) as table:
+            for r_idx, row_data in enumerate(table_rows):
+                row = table.row()
+                if r_idx == 0:
+                    pdf.set_font("Helvetica", "B", 9.5)
+                    pdf.set_fill_color(230, 235, 245)
+                else:
+                    pdf.set_font("Helvetica", "", 9)
+                    pdf.set_fill_color(255, 255, 255)
+                for cell_text in row_data:
+                    row.cell(cell_text)
+        pdf.ln(4)
+        table_rows.clear()
+
+    for raw_line in lines:
+        stripped = raw_line.strip()
+
+        # Collect Markdown table rows
+        if stripped.startswith("|") and stripped.endswith("|"):
+            # Skip separator row like |---|---|---|
+            if re.match(r"^\|[\s:\-\|]+\|$", stripped):
+                continue
+            cells = [clean_line(c) for c in stripped.strip("|").split("|")]
+            if len(cells) == 3:
+                table_rows.append(cells)
+            continue
+        else:
+            flush_table()
+
+        if not stripped:
+            pdf.ln(2)
+            continue
+
+        # Headings (### or ## or #)
+        if stripped.startswith("#"):
+            heading_text = clean_line(stripped.lstrip("#").strip())
+            pdf.ln(2)
+            pdf.set_font("Helvetica", "B", 11.5)
+            pdf.multi_cell(0, 7, heading_text)
+            pdf.ln(1)
+        # Bullet points
+        elif stripped.startswith("* ") or stripped.startswith("- "):
+            bullet_text = clean_line(stripped[2:])
+            pdf.set_font("Helvetica", "", 9.5)
+            pdf.multi_cell(0, 5.5, f"  - {bullet_text}")
+        # Normal text / numbered items
+        else:
+            pdf.set_font("Helvetica", "", 9.5)
+            pdf.multi_cell(0, 5.5, clean_line(stripped))
+
+    flush_table()
     return bytes(pdf.output())
 
 with col2:
@@ -83,7 +154,7 @@ with col2:
                         model="gemini-3.5-flash-lite",
                         contents=f"{SYSTEM_PROMPT}\n\n--- POLICY TEXT ---\n{policy_text[:30000]}"
                     )
-                    clean_output = response.text.replace("<br>", " - ").replace("<br/>", " - ")
+                    clean_output = response.text.replace("<br>", " - ").replace("<br/>", " - ").replace("$", "")
                     st.markdown(clean_output)
 
                     pdf_bytes = create_pdf(clean_output)
