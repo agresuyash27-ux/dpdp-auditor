@@ -50,7 +50,6 @@ Do not use HTML tags like <br> or LaTeX math symbols like $ anywhere in the outp
 """
 
 def clean_line(text):
-    """Remove Markdown symbols and unsupported PDF characters."""
     text = text.replace("$", "").replace("**", "").replace("*", "")
     text = (
         text.replace("—", "-")
@@ -72,7 +71,7 @@ def create_pdf(report_text):
 
     # Title Banner
     pdf.set_font("Helvetica", "B", 15)
-    pdf.cell(0, 10, "DPDPA Rule 3 Notice & Privacy Policy Audit Report", ln=True)
+    pdf.cell(0, 10, "DPDPA Rule 3 Notice & Privacy Policy Audit Report", new_x="LMARGIN", new_y="NEXT")
     pdf.set_draw_color(180, 180, 180)
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(5)
@@ -83,35 +82,40 @@ def create_pdf(report_text):
     def flush_table():
         if not table_rows:
             return
-        with pdf.table(
-            col_widths=(55, 35, 100),
-            text_align=("LEFT", "CENTER", "LEFT"),
-            line_height=5.5,
-            padding=2,
-        ) as table:
-            for r_idx, row_data in enumerate(table_rows):
-                row = table.row()
-                if r_idx == 0:
-                    pdf.set_font("Helvetica", "B", 9.5)
-                    pdf.set_fill_color(230, 235, 245)
-                else:
-                    pdf.set_font("Helvetica", "", 9)
-                    pdf.set_fill_color(255, 255, 255)
-                for cell_text in row_data:
-                    row.cell(cell_text)
+        # Ensure every row has exactly 3 cells to avoid table errors
+        col_count = len(table_rows[0])
+        if col_count == 3:
+            with pdf.table(
+                col_widths=(55, 35, 100),
+                text_align=("LEFT", "CENTER", "LEFT"),
+                line_height=5.5,
+                padding=2,
+            ) as table:
+                for r_idx, row_data in enumerate(table_rows):
+                    row = table.row()
+                    if r_idx == 0:
+                        pdf.set_font("Helvetica", "B", 9.5)
+                        pdf.set_fill_color(230, 235, 245)
+                    else:
+                        pdf.set_font("Helvetica", "", 9)
+                        pdf.set_fill_color(255, 255, 255)
+                    for cell_text in row_data:
+                        row.cell(cell_text)
+        else:
+            pdf.set_font("Helvetica", "", 9)
+            for row_data in table_rows:
+                pdf.multi_cell(0, 5.5, " | ".join(row_data))
         pdf.ln(4)
         table_rows.clear()
 
     for raw_line in lines:
         stripped = raw_line.strip()
 
-        # Collect Markdown table rows
         if stripped.startswith("|") and stripped.endswith("|"):
-            # Skip separator row like |---|---|---|
             if re.match(r"^\|[\s:\-\|]+\|$", stripped):
                 continue
             cells = [clean_line(c) for c in stripped.strip("|").split("|")]
-            if len(cells) == 3:
+            if cells:
                 table_rows.append(cells)
             continue
         else:
@@ -121,19 +125,16 @@ def create_pdf(report_text):
             pdf.ln(2)
             continue
 
-        # Headings (### or ## or #)
         if stripped.startswith("#"):
             heading_text = clean_line(stripped.lstrip("#").strip())
             pdf.ln(2)
             pdf.set_font("Helvetica", "B", 11.5)
             pdf.multi_cell(0, 7, heading_text)
             pdf.ln(1)
-        # Bullet points
         elif stripped.startswith("* ") or stripped.startswith("- "):
             bullet_text = clean_line(stripped[2:])
             pdf.set_font("Helvetica", "", 9.5)
             pdf.multi_cell(0, 5.5, f"  - {bullet_text}")
-        # Normal text / numbered items
         else:
             pdf.set_font("Helvetica", "", 9.5)
             pdf.multi_cell(0, 5.5, clean_line(stripped))
@@ -155,17 +156,19 @@ with col2:
                         contents=f"{SYSTEM_PROMPT}\n\n--- POLICY TEXT ---\n{policy_text[:30000]}"
                     )
                     clean_output = response.text.replace("<br>", " - ").replace("<br/>", " - ").replace("$", "")
-                    st.markdown(clean_output)
-
-                    pdf_bytes = create_pdf(clean_output)
-                    st.download_button(
-                        label="Download Audit Report (PDF)",
-                        data=pdf_bytes,
-                        file_name="dpdpa_rule3_audit.pdf",
-                        mime="application/pdf",
-                        use_container_width=True
-                    )
+                    st.session_state["audit_report"] = clean_output
+                    st.session_state["audit_pdf"] = create_pdf(clean_output)
                 except Exception as e:
                     st.error(f"Error: {e}")
+
+    if "audit_report" in st.session_state:
+        st.markdown(st.session_state["audit_report"])
+        st.download_button(
+            label="Download Audit Report (PDF)",
+            data=st.session_state["audit_pdf"],
+            file_name="dpdpa_rule3_audit.pdf",
+            mime="application/pdf",
+            use_container_width=True
+        )
     else:
         st.info("Paste a policy or upload a PDF on the left, then click Run DPDP Rule 3 Audit.")
