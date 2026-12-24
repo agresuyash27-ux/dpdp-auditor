@@ -250,7 +250,7 @@ with col2:
         # Free "trailer": first ~450 characters (Score + top of table)
         preview_text = full_report[:450] + "\n\n---\n*...full scorecard, Top 3 Red Flags, Suggested Rewrite & PDF Report are locked.*"
 
-        unlock_input = st.text_input("Have an unlock code?", type="password", placeholder="Enter code from payment confirmation")
+        unlock_input = st.text_input("Have an unlock code?", type="password", placeholder="Enter code received after payment")
         is_unlocked = (unlock_input == st.secrets.get("UNLOCK_CODE", "") and unlock_input != "")
 
         if is_unlocked:
@@ -268,16 +268,18 @@ with col2:
             st.markdown(preview_text)
             st.info("Unlock the full report, Section/Rule citations, Suggested Rewrite, and downloadable PDF.")
 
-            qr_col, info_col = st.columns([1, 1.5])
-            with qr_col:
+            with st.popover("Pay ₹199 to Unlock Full Report", use_container_width=True):
+                st.markdown("### Scan to Pay ₹199")
                 if os.path.exists("qr.png"):
-                    st.image("qr.png", caption="Scan with GPay / PhonePe / Paytm", width=180)
+                    st.image("qr.png", caption="Scan with GPay, PhonePe, Paytm, or any UPI app", width=260)
                 else:
-                    st.warning("Upload `qr.png` to your GitHub repo to show your QR code here.")
-            with info_col:
-                st.markdown("**Pay ₹199 to unlock immediately**")
-                st.link_button("Pay ₹199 via UPI / Razorpay", "https://rzp.io/l/YOUR_LINK_HERE", type="primary", use_container_width=True)
-                st.caption("After payment, enter your unlock code above to view & download the full PDF report.")
+                    st.warning("Upload `qr.png` to your GitHub repo to display your QR code here.")
+                st.markdown(
+                    "**How to unlock:**\n"
+                    "1. Scan and pay **₹199** using any UPI app.\n"
+                    "2. Share the payment screenshot on **[LinkedIn DM](https://www.linkedin.com/)** or email **your-email@gmail.com**.\n"
+                    "3. Enter the unlock code you receive in the box above to view & download your full PDF."
+                )
     elif "audit_report" not in st.session_state:
         st.info("Paste a policy or upload a PDF on the left, then click Run DPDP Rule 3 Audit.")
 
